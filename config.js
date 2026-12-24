@@ -5,14 +5,13 @@
 
    1) siteUrl — canonical·og:url 에 쓰는 절대 주소
 
-   2) 2팀 크티 PDF 연결 자리 — guide.slots (qtJournal / kidsPrayerPdf)
-      - 두 슬롯 모두 지금은 enabled: false / url: '' 상태입니다.
-        비활성 상태에서는 아래 "함께 보면 좋은" 영역에 클릭되지 않는
-        "준비 중" 안내 카드만 조용히 보입니다(showPlaceholder: true).
-      - 상품이 준비되면 해당 슬롯의 url 에 크티(또는 크몽) 링크를 넣고
-        enabled: true 로 바꾸면 카드가 링크 카드로 바뀝니다.
-            url: 'https://ctee.kr/item/store/XXXXXX'
-      - title / description / badge / priceLabel / ctaLabel 도 바로 교체됩니다.
+   2) 2팀(KJI 출판) 크티 기독교 2종 연결 — guide.slots (qtJournal / kidsPrayerPdf)
+      - 두 슬롯 모두 enabled: true / showPlaceholder: false 로 연결되어 있습니다.
+        · qtJournal     → 2027 매일 QT · 감사 & 기도 노트 (크티 138279 · 4,900원)
+        · kidsPrayerPdf → 아이를 위한 30일 축복 기도문 (크티 138282 · 4,900원)
+      - 잠시 내리고 싶으면 해당 슬롯의 enabled 를 false 로 바꾸면 됩니다
+        (showPlaceholder: true 로 두면 클릭되지 않는 "준비 중" 안내 카드로 표시됩니다).
+      - url / title / description / badge / priceLabel / ctaLabel 도 바로 교체됩니다.
 
    3) 이 사이트는 기독교 묵상 전용 무료 웹툴이며, 사주·AI 진단기·일반 광고 배너는
       의도적으로 하나도 넣지 않습니다. 화면을 가리는 광고 배너는 없고, 페이지 맨 아래
@@ -31,27 +30,27 @@ window.DAILY_VERSE_KR_CONFIG = {
     lead: '말씀을 조금 더 오래 곁에 두고 싶은 날에 어울리는 노트입니다.',
     slots: {
       qtJournal: {
-        enabled: false,
-        showPlaceholder: true,
+        enabled: true,
+        showPlaceholder: false,
         badge: '묵상 노트',
-        title: '오늘의 말씀 묵상 노트',
-        description: '하루 한 절을 붙이고 감사와 기도를 적는 묵상 저널 PDF가 준비 중입니다.',
-        placeholderNote: '준비 중',
-        priceLabel: '',
-        ctaLabel: '묵상 노트 보기',
-        url: '',
+        title: '2027 매일 QT · 감사 & 기도 노트',
+        description: '개역한글(1961) 말씀과 함께 하루 한 줄 감사와 기도를 적는 묵상 저널 PDF입니다.',
+        placeholderNote: '',
+        priceLabel: '4,900원',
+        ctaLabel: '크티에서 보기',
+        url: 'https://ctee.kr/item/store/138279',
         rel: 'noopener noreferrer'
       },
       kidsPrayerPdf: {
-        enabled: false,
-        showPlaceholder: true,
+        enabled: true,
+        showPlaceholder: false,
         badge: '자녀 기도 노트',
-        title: '아이와 함께하는 기도 노트',
-        description: '아이와 함께 한 줄씩 적는 기도·축복 노트 PDF가 준비 중입니다.',
-        placeholderNote: '준비 중',
-        priceLabel: '',
-        ctaLabel: '기도 노트 보기',
-        url: '',
+        title: '아이를 위한 30일 축복 기도문',
+        description: '아이와 함께 30일 동안 한 줄씩 기도하고 축복을 적는 PDF입니다. (개역한글 1961)',
+        placeholderNote: '',
+        priceLabel: '4,900원',
+        ctaLabel: '크티에서 보기',
+        url: 'https://ctee.kr/item/store/138282',
         rel: 'noopener noreferrer'
       }
     }

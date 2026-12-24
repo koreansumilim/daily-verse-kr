@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-오늘의 말씀 한 절 (daily-verse-kr) — 로컬 Playwright 전수 검증
-  · 정적: 파일·SEO·OG·JSON-LD·FAQ 일치·개역한글 37절 원문 대조·슬롯(둘 다 OFF)·맨 아래 소품 카드 1장·외부 리소스 0
+오늘의 말씀 한 절 (daily-verse-kr) — 로컬 Playwright 전수 검증 (v2)
+  · 정적: 파일·SEO·OG·JSON-LD·FAQ 일치·개역한글 37절 원문 대조·2팀 크티 슬롯 2종 ON·맨 아래 소품 카드 1장·외부 리소스 0
   · 흐름: 오늘의 말씀 결정성 · 주제 탭 6개 · 뽑기 · 복사 · 말씀 카드 PNG(스토리/정사각) · 감사·기도 메모 저장/복원/삭제
+  · v2: 히어로 말씀카드 덱 3D 플립 · 테마 3종 실시간 전환(미리보기·저장 PNG) · 선물 카드 문구 · 글씨 크기(가/가+)
+        · 매일 묵상 출석 도장(연속 일수·이번 주 월~일 7개) · prefers-reduced-motion
   · 반응형: 데스크톱 1280 · 모바일 390/320 가로 스크롤 0 · 터치 타깃 44px 이상
 실행 (프로젝트 루트 기준):
     python3 tests/verify.py
@@ -154,8 +156,8 @@ def static_checks():
     visible_a = [normalize(m) for m in re.findall(r'<details class="faq-item">.*?<p>(.*?)</p>\s*</details>', index, flags=re.S)]
     ld_q = [normalize(q["name"]) for q in faq_ld["mainEntity"]] if faq_ld else []
     ld_a = [normalize(q["acceptedAnswer"]["text"]) for q in faq_ld["mainEntity"]] if faq_ld else []
-    check("static.faq_count", "FAQ 7문항 (화면·JSON-LD 동일)",
-          len(visible_q) == 7 and ld_q == visible_q and ld_a == visible_a,
+    check("static.faq_count", "FAQ 9문항 (화면·JSON-LD 동일)",
+          len(visible_q) == 9 and ld_q == visible_q and ld_a == visible_a,
           f"visible={len(visible_q)} ld={len(ld_q)}")
     check("static.faq_text", "FAQ 답변 문구 화면=JSON-LD 일치", ld_a == visible_a)
 
@@ -190,16 +192,23 @@ def static_checks():
     check("static.a2hs_markup", "a2hs placeholder + script 태그",
           'data-a2hs' in index and 'data-a2hs-lang="ko"' in index and '<script src="a2hs.js"></script>' in index)
 
-    # config: guide slots OFF, no coupons/ads
+    # config: guide slots (2팀 크티 2종 ON), coupang card, no ads
     check("static.config_slots", "config.js에 qtJournal·kidsPrayerPdf 슬롯 존재",
           "qtJournal" in config and "kidsPrayerPdf" in config)
     m_slots = config.split("guide:", 1)[1].split("coupangCard:", 1)[0]
     enabled_true = re.findall(r"enabled:\s*true", m_slots)
     urls = re.findall(r"url:\s*'([^']*)'", m_slots)
-    check("static.slots_off", "두 슬롯 모두 enabled:false · url 빈 문자열",
-          not enabled_true and urls and all(u == "" for u in urls), f"true={enabled_true} urls={urls}")
-    check("static.slots_placeholder", "두 슬롯 showPlaceholder:true",
-          len(re.findall(r"showPlaceholder:\s*true", m_slots)) == 2)
+    check("static.slots_on", "두 슬롯 모두 enabled:true · 크티 링크 138279 / 138282",
+          len(enabled_true) == 2 and urls == ["https://ctee.kr/item/store/138279", "https://ctee.kr/item/store/138282"],
+          f"true={enabled_true} urls={urls}")
+    check("static.slots_placeholder", "두 슬롯 showPlaceholder:false · 가격 4,900원 · rel noopener noreferrer",
+          len(re.findall(r"showPlaceholder:\s*false", m_slots)) == 2
+          and m_slots.count("priceLabel: '4,900원'") == 2
+          and m_slots.count("rel: 'noopener noreferrer'") == 2)
+    check("static.slot_titles", "크티 상품명·CTA 반영 (2027 매일 QT · 감사 & 기도 노트 / 아이를 위한 30일 축복 기도문)",
+          "title: '2027 매일 QT · 감사 & 기도 노트'" in m_slots
+          and "title: '아이를 위한 30일 축복 기도문'" in m_slots
+          and m_slots.count("ctaLabel: '크티에서 보기'") == 2)
     check("static.no_ad_slots", "광고 배너·사주·기타 제휴 슬롯 없음 (coupangCard 1개뿐)",
           "coupangBanner" not in config and "coupangBanner" not in app
           and config.count("coupangCard:") == 1
@@ -211,8 +220,13 @@ def static_checks():
           and "url: 'https://link.coupang.com/a/jJP2HiUFVY?subid=webtool'" in config
           and "rel: 'noopener noreferrer sponsored'" in config
           and "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다." in config)
-    check("static.no_ctee_link", "활성 외부 상품 링크 없음 (ctee/kmong 부재)",
-          "ctee.kr" not in index and "kmong.com" not in index)
+    check("static.ctee_links_config", "활성 외부 상품 링크는 config의 크티 2개(138279·138282) + 쿠팡 1개뿐 · index/app 직접 링크 없음",
+          config.count("ctee.kr/item/store/138279") == 1 and config.count("ctee.kr/item/store/138282") == 1
+          and "ctee.kr" not in index and "ctee.kr" not in app
+          and "kmong.com" not in (index + config + app))
+    check("static.guide_link_style", "가이드 링크 카드가 기본 파란 링크색에 물들지 않음 (color: inherit · text-decoration: none)",
+          re.search(r"\.guide-card\.is-link\s*\{[^}]*color:\s*inherit[^}]*text-decoration:\s*none", styles) is not None
+          and ".guide-card.is-link:visited" in styles)
     check("static.app_no_network", "app.js에 fetch/XHR/WebSocket 없음 (브라우저 내부 처리)",
           not re.search(r"\bfetch\s*\(|XMLHttpRequest|WebSocket", app))
     check("static.app_localstorage", "app.js localStorage 사용", "localStorage" in app)
@@ -259,6 +273,48 @@ def static_checks():
     # forbidden copyright text in index footer? ok. Check disclaimer exists
     check("static.disclaimer", "하단 번역본·면책 표기",
           "개역한글" in index and "퍼블릭 도메인" in index and "대한성서공회" in index)
+
+    # ---------- v2: hero deck / themes / gift / streak / font ----------
+    check("static.v2_deck_markup", "히어로 말씀카드 덱 3장(좌·우·메인) + 3D 플립 마크업",
+          'id="heroDeck"' in index and 'deck-card--left' in index and 'deck-card--right' in index
+          and 'id="deckMain"' in index and 'deck-card-inner' in index and 'id="heroDrawBtn"' in index
+          and 'id="deckVerseText"' in index and 'id="deckVerseRef"' in index)
+    check("static.v2_deck_css", "부채꼴(fan) + 3D flip CSS (perspective·preserve-3d·backface-visibility·rotateY 180)",
+          "preserve-3d" in styles and "backface-visibility" in styles and "rotateY(180deg)" in styles
+          and "perspective" in styles and "deck-card--left" in styles and "deck-card--right" in styles)
+    check("static.v2_reduced_motion", "prefers-reduced-motion 존중 규칙 유지",
+          "prefers-reduced-motion: reduce" in styles and "animation-duration: .001ms !important" in styles
+          and "transition-duration: .001ms !important" in styles)
+    check("static.v2_themes_ui", "카드 테마 3종 선택 버튼(스튜디오 3 + 다이얼로그 3 = 6) · cream/sky/night",
+          index.count('data-theme-choice="cream"') == 2 and index.count('data-theme-choice="sky"') == 2
+          and index.count('data-theme-choice="night"') == 2
+          and all(("key: '" + k + "'") in app for k in ("cream", "sky", "night")))
+    check("static.v2_theme_css", "테마 3종 CSS 변수(data-card-theme cream/sky/night)",
+          all(('[data-card-theme="%s"]' % k) in styles for k in ("cream", "sky", "night"))
+          and index.count('data-card-theme="cream"') >= 3)
+    check("static.v2_gift_ui", "선물 카드 입력(받는 사람·응원 한 줄) 스튜디오+다이얼로그 4개 · maxlength 24/60 · 예시 문구",
+          index.count('data-gift-field="recipient"') == 2 and index.count('data-gift-field="message"') == 2
+          and 'maxlength="24"' in index and 'maxlength="60"' in index
+          and 'placeholder="사랑하는 지민에게"' in index and 'id="copyGiftBtn"' in index)
+    check("static.v2_streak_ui", "매일 묵상 출석 도장 영역(연속 일수·이번 주 월~일 7개) 마크업",
+          'id="streak"' in index and 'id="streakWeek"' in index and 'id="streakCount"' in index
+          and 'id="streakSub"' in index and "매일 묵상 출석" in index and ".streak-week" in styles)
+    check("static.v2_font_ui", "글씨 크기 토글(가 / 가+) 마크업·큰 글씨 CSS",
+          'id="fontSmallBtn"' in index and 'id="fontLargeBtn"' in index and 'aria-label="큰 글씨 크기"' in index
+          and ".verse-card.is-large .verse-text" in styles)
+    check("static.v2_studio_ui", "말씀 카드 꾸미기 스튜디오(실시간 미리보기 캔버스 1080×1920)",
+          'id="studio"' in index and 'id="studioCard"' in index and 'id="giftRecipient"' in index
+          and 'id="giftMessage"' in index and 'id="studioCopyBtn"' in index
+          and 'id="studioSaveBtn"' in index and 'id="studioPreview"' in index)
+    check("static.v2_storage_keys", "v2 localStorage 키(theme·gift·streak·font) + 기존 journal 유지",
+          all(k in app for k in ("'.theme'", "'.gift'", "'.streak'", "'.font'", "'.journal'"))
+          and "dailyverse.kr.v1" in config)
+    check("static.v2_featurelist", "JSON-LD featureList에 테마 3종·선물 카드·출석 도장·글씨 크기 반영",
+          "카드 테마 3종 (웜크림·세이지 · 하늘·구름 · 밤하늘·금박)" in index
+          and "마음 전하는 선물 카드" in index and "매일 묵상 출석 도장" in index and "글씨 크기 조절" in index)
+    check("static.v2_theme_meta", "meta description에 테마·선물·출석 도장 반영 (80~220자)",
+          m_desc and "테마" in m_desc.group(1) and "선물" in m_desc.group(1) and "출석" in m_desc.group(1)
+          and 80 <= len(m_desc.group(1)) <= 220, len(m_desc.group(1)) if m_desc else "none")
     return {"index": index, "data": data}
 
 
@@ -267,6 +323,13 @@ def static_checks():
 # --------------------------------------------------------------------------
 def runtime_checks(data):
     base_http, BASE = start_server()
+
+    def pixel_at(page, sel, x=4, y=4):
+        return page.evaluate("""([sel, x, y]) => { const c = document.querySelector(sel); const d = c.getContext('2d').getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; }""", [sel, x, y])
+
+    def canvas_sig(page, sel):
+        return page.evaluate("""(sel) => { const c = document.querySelector(sel); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4111) { h = (h * 33 + d[i]) >>> 0; } return h; }""", sel)
+
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -303,6 +366,73 @@ def runtime_checks(data):
             page.wait_for_timeout(250)
             cur2 = page.evaluate("window.DAILY_VERSE_KR.current()")
             check("run.daily_deterministic", "같은 날 새로고침 → 같은 오늘의 말씀", cur2["id"] == cur["id"], f"{cur['id']} / {cur2['id']}")
+
+            # ---------- v2: hero card deck (fan of 3 + 3D flip) ----------
+            deck_info = page.evaluate("""() => {
+                const deck = document.querySelector('#heroDeck');
+                const inner = document.querySelector('#deckInner');
+                const cs = getComputedStyle(inner);
+                return {
+                    cards: document.querySelectorAll('.deck-card').length,
+                    side: document.querySelectorAll('.deck-card--side').length,
+                    open: deck.classList.contains('is-open'),
+                    transition: cs.transitionDuration,
+                    style3d: cs.transformStyle,
+                    btn: document.querySelector('#heroDrawBtn').getBoundingClientRect().height,
+                    theme: deck.getAttribute('data-card-theme')
+                };
+            }""")
+            check("run.deck_cards", "히어로 덱 카드 3장(부채꼴 좌·우 + 메인)", deck_info["cards"] == 3 and deck_info["side"] == 2, deck_info)
+            check("run.deck_initial_closed", "첫 화면은 카드 뒷면(닫힘) 상태 · 기본 테마 cream", deck_info["open"] is False and page.evaluate("window.DAILY_VERSE_KR.getState().deckOpen") is False and deck_info["theme"] == "cream")
+            check("run.deck_3d_transition", "메인 카드 3D 플립(transition 0.9s · preserve-3d)",
+                  deck_info["style3d"] == "preserve-3d" and float(deck_info["transition"].split(",")[0].replace("s", "")) >= 0.5, deck_info)
+            check("run.deck_button_touch", "오늘의 말씀 뽑기 버튼 높이 44px 이상", deck_info["btn"] >= 44, round(deck_info["btn"], 1))
+
+            page.click("#heroDrawBtn")
+            page.wait_for_timeout(1000)
+            opened = page.evaluate("""() => {
+                const deck = document.querySelector('#heroDeck');
+                const inner = document.querySelector('#deckInner');
+                const cur = window.DAILY_VERSE_KR.current();
+                return {
+                    open: deck.classList.contains('is-open'),
+                    pressed: document.querySelector('#deckMain').getAttribute('aria-pressed'),
+                    transform: getComputedStyle(inner).transform,
+                    text: document.querySelector('#deckVerseText').textContent,
+                    ref: document.querySelector('#deckVerseRef').textContent,
+                    curText: cur.text, curRef: cur.ref,
+                    hint: document.querySelector('#deckHint').textContent
+                };
+            }""")
+            check("run.deck_flip_open", "뽑기 버튼 → 카드 3D 플립 열림(rotateY 180 · aria-pressed)", opened["open"] and opened["pressed"] == "true" and opened["transform"].startswith("matrix3d"), opened["transform"][:40])
+            check("run.deck_front_verse", "플립 앞면에 현재 말씀 본문·출처 표시", opened["text"] == opened["curText"] and opened["ref"] == opened["curRef"], opened["ref"])
+            check("run.deck_hint", "열린 뒤 안내 문구 변경(다시 탭하면 새 말씀)", "새 말씀" in opened["hint"], opened["hint"])
+
+            prev_deck_id = page.evaluate("window.DAILY_VERSE_KR.current().id")
+            page.click("#deckMain")
+            page.wait_for_timeout(900)
+            again = page.evaluate("""() => ({ open: document.querySelector('#heroDeck').classList.contains('is-open'), id: window.DAILY_VERSE_KR.current().id, text: document.querySelector('#deckVerseText').textContent, cur: window.DAILY_VERSE_KR.current().text })""")
+            check("run.deck_tap_redraw", "열린 카드 다시 탭 → 새 말씀 뽑기 + 앞면 갱신", again["open"] and again["id"] != prev_deck_id and again["text"] == again["cur"], again["id"])
+
+            st_info = page.evaluate("""() => {
+                const days = document.querySelectorAll('#streakWeek .stamp-day');
+                const today = new Date();
+                const wd = ['일','월','화','수','목','금','토'][today.getDay()];
+                return {
+                    count: days.length,
+                    stamped: document.querySelectorAll('#streakWeek .stamp-day.is-stamped').length,
+                    todayStamped: !!document.querySelector('#streakWeek .stamp-day.is-today.is-stamped'),
+                    todayLabel: document.querySelector('#streakWeek .stamp-day.is-today .stamp-label').textContent,
+                    wd: wd,
+                    streakCount: document.querySelector('#streakCount').textContent,
+                    sub: document.querySelector('#streakSub').textContent,
+                    store: localStorage.getItem('dailyverse.kr.v1.streak')
+                };
+            }""")
+            check("run.streak_week7", "이번 주 월~일 출석 도장 7개 렌더", st_info["count"] == 7, st_info["count"])
+            check("run.streak_stamp_today", "말씀 뽑기 → 오늘 도장 자동 찍힘(요일 라벨 일치)", st_info["todayStamped"] and st_info["todayLabel"] == st_info["wd"] and st_info["stamped"] == 1, st_info["todayLabel"])
+            check("run.streak_count_text", "연속 묵상 1일째 + '이번 주 1일째 말씀과 함께했어요'", st_info["streakCount"] == "1" and st_info["sub"] == "이번 주 1일째 말씀과 함께했어요", st_info["sub"])
+            check("run.streak_storage", "출석 기록 localStorage(dailyverse.kr.v1.streak)에 오늘 날짜 저장", bool(st_info["store"]) and "true" in st_info["store"])
 
             # topic tabs
             tabs = page.locator(".topic-tab")
@@ -348,6 +478,22 @@ def runtime_checks(data):
                   cv["text"] in clip and cv["ref"] in clip and "(개역한글)" in clip and "묵상" in clip and "기도" in clip)
             check("run.toast", "복사 후 안내 토스트 표시", "복사" in page.inner_text("#toast"))
 
+            # ---------- v2: font size toggle (가 / 가+) ----------
+            f0 = page.evaluate("""() => ({ size: parseFloat(getComputedStyle(document.querySelector('#verseText')).fontSize), large: document.querySelector('#verseCard').classList.contains('is-large'), smallPressed: document.querySelector('#fontSmallBtn').getAttribute('aria-pressed'), largePressed: document.querySelector('#fontLargeBtn').getAttribute('aria-pressed') })""")
+            check("run.font_initial", "글씨 크기 기본(가 선택 · is-large 없음)", f0["large"] is False and f0["smallPressed"] == "true" and f0["largePressed"] == "false", f0)
+            page.click("#fontLargeBtn")
+            page.wait_for_timeout(350)
+            f1 = page.evaluate("""() => ({ size: parseFloat(getComputedStyle(document.querySelector('#verseText')).fontSize), note: parseFloat(getComputedStyle(document.querySelector('#verseMeditation')).fontSize), large: document.querySelector('#verseCard').classList.contains('is-large'), pressed: document.querySelector('#fontLargeBtn').getAttribute('aria-pressed'), stored: localStorage.getItem('dailyverse.kr.v1.font') })""")
+            check("run.font_large", "가+ 클릭 → 본문·묵상 글씨 커짐 + aria-pressed + localStorage", f1["large"] and f1["pressed"] == "true" and f1["size"] >= f0["size"] + 4 and f1["stored"] == "large", (f0["size"], f1["size"]))
+            page.reload(wait_until="networkidle")
+            page.wait_for_timeout(300)
+            f2 = page.evaluate("""() => ({ large: document.querySelector('#verseCard').classList.contains('is-large'), pressed: document.querySelector('#fontLargeBtn').getAttribute('aria-pressed'), size: parseFloat(getComputedStyle(document.querySelector('#verseText')).fontSize) })""")
+            check("run.font_persist", "새로고침 후 큰 글씨 설정 유지", f2["large"] and f2["pressed"] == "true" and f2["size"] >= 26, f2)
+            page.click("#fontSmallBtn")
+            page.wait_for_timeout(300)
+            f3 = page.evaluate("""() => ({ large: document.querySelector('#verseCard').classList.contains('is-large'), pressed: document.querySelector('#fontSmallBtn').getAttribute('aria-pressed'), stored: localStorage.getItem('dailyverse.kr.v1.font'), size: parseFloat(getComputedStyle(document.querySelector('#verseText')).fontSize) })""")
+            check("run.font_normal_restore", "가 클릭 → 기본 크기 복원 + 저장값 normal", (not f3["large"]) and f3["pressed"] == "true" and f3["stored"] == "normal" and f3["size"] < f1["size"], f3)
+
             # card dialog
             page.click("#cardBtn")
             page.wait_for_timeout(350)
@@ -392,6 +538,88 @@ def runtime_checks(data):
             page.click("#cardClose")
             page.wait_for_timeout(150)
             check("run.dialog_close", "닫기 버튼으로 대화상자 닫힘", page.evaluate("document.querySelector('#cardDialog').open === false"))
+
+            # ---------- v2: card themes (3) + gift card ----------
+            check("run.theme_studio_opts", "스튜디오 테마 선택 3종(웜크림·하늘·밤하늘) · 기본 cream 선택",
+                  page.locator(".theme-opt").count() == 3 and page.get_attribute('.theme-opt[data-theme-choice="cream"]', "aria-pressed") == "true")
+            page.click("#cardBtn")
+            page.wait_for_timeout(350)
+            check("run.theme_dialog_chips", "다이얼로그 테마 칩 3종 + 선물 입력 2칸",
+                  page.locator("#cardDialog .theme-chip").count() == 3 and page.locator("#cardDialog .dialog-gift input").count() == 2)
+            px_cream = pixel_at(page, "#cardStory")
+            check("run.theme_cream_canvas", "기본 테마 미리보기 = 웜크림(따뜻한 밝은 배경)", px_cream[0] > 200 and px_cream[0] >= px_cream[2] and px_cream[2] > 180, px_cream)
+            page.click('#cardDialog .theme-chip[data-theme-choice="sky"]')
+            page.wait_for_timeout(300)
+            px_sky = pixel_at(page, "#cardStory")
+            check("run.theme_sky_live", "하늘·구름 클릭 → 미리보기 즉시 파스텔 하늘색으로",
+                  page.get_attribute("#cardDialog", "data-card-theme") == "sky" and page.get_attribute("#heroDeck", "data-card-theme") == "sky"
+                  and px_sky[2] > px_sky[0] and px_sky[2] > 235, px_sky)
+            page.click('#cardDialog .theme-chip[data-theme-choice="night"]')
+            page.wait_for_timeout(300)
+            px_night = pixel_at(page, "#cardStory")
+            check("run.theme_night_live", "밤하늘·금박 클릭 → 미리보기 즉시 밤하늘색으로(다이얼로그·덱·스튜디오)",
+                  page.get_attribute("#cardDialog", "data-card-theme") == "night" and page.get_attribute("#studioPreview", "data-card-theme") == "night"
+                  and px_night[0] < 70 and px_night[2] > px_night[0], px_night)
+            check("run.theme_3_distinct", "세 테마 미리보기 색이 서로 다름", len({tuple(px_cream), tuple(px_sky), tuple(px_night)}) == 3)
+            sig_plain = canvas_sig(page, "#cardStory")
+            page.fill("#dlgGiftRecipient", "사랑하는 지민에게")
+            page.fill("#dlgGiftMessage", "오늘도 네 곁에 함께할게")
+            page.wait_for_timeout(350)
+            sig_gift = canvas_sig(page, "#cardStory")
+            check("run.gift_canvas_updates", "선물 문구 입력 → 미리보기 캔버스 즉시 다시 그림", sig_plain != sig_gift, (sig_plain, sig_gift))
+            check("run.gift_inputs_sync", "다이얼로그 입력이 스튜디오 입력칸과 실시간 동기화",
+                  page.input_value("#giftRecipient") == "사랑하는 지민에게" and page.input_value("#giftMessage") == "오늘도 네 곁에 함께할게")
+            check("run.gift_deck_front", "덱 앞면에 받는 사람 이름 새겨짐", page.inner_text("#deckGiftTo").strip() == "사랑하는 지민에게")
+            check("run.gift_studio_preview", "스튜디오 미리보기 캔버스도 밤하늘·금박으로 전환", pixel_at(page, "#studioCard")[0] < 70)
+
+            with page.expect_download() as dl3:
+                page.click("#saveStoryBtn")
+            d3 = dl3.value
+            night_path = os.path.join(tmp_dir, "night_gift_story.png")
+            d3.save_as(night_path)
+            im_n = Image.open(night_path)
+            px_n = im_n.convert("RGB").getpixel((4, 4))
+            check("run.gift_night_story_size", "밤하늘·금박 선물 스토리 PNG 1080×1920 저장", im_n.size == (1080, 1920), im_n.size)
+            check("run.gift_night_story_color", "저장 PNG도 밤하늘 테마(어두운 남색 배경)", px_n[0] < 60 and px_n[2] > px_n[0], px_n)
+            colors_n = len(im_n.convert("RGB").getcolors(maxcolors=1000000) or [])
+            check("run.gift_night_story_detail", "금박·글씨 등 여러 색 렌더링(단색 아님)", colors_n > 200, colors_n)
+            cream_md5 = hashlib.md5(open(story_path, "rb").read()).hexdigest()
+            night_md5 = hashlib.md5(open(night_path, "rb").read()).hexdigest()
+            check("run.gift_theme_png_differs", "테마·선물 문구가 저장 PNG에 그대로 반영(기본 크림 PNG와 다름)", cream_md5 != night_md5)
+            with page.expect_download() as dl4:
+                page.click("#saveSquareBtn")
+            d4 = dl4.value
+            night_sq = os.path.join(tmp_dir, "night_gift_square.png")
+            d4.save_as(night_sq)
+            im_nq = Image.open(night_sq)
+            px_nq = im_nq.convert("RGB").getpixel((4, 4))
+            check("run.gift_night_square", "밤하늘·금박 선물 정사각 PNG 1080×1080 + 밤하늘 배경",
+                  im_nq.size == (1080, 1080) and px_nq[0] < 60 and px_nq[2] > px_nq[0], (im_nq.size, px_nq))
+            metrics["night_gift_story_png"] = night_path
+
+            page.click("#copyGiftBtn")
+            page.wait_for_timeout(300)
+            clip_gift = page.evaluate("navigator.clipboard.readText()")
+            cvg = page.evaluate("window.DAILY_VERSE_KR.current()")
+            check("run.gift_copy_text", "선물 문구 복사 = 받는 사람 + 본문 + 출처(개역한글) + 응원 한 줄",
+                  clip_gift.startswith("사랑하는 지민에게") and cvg["text"] in clip_gift and cvg["ref"] in clip_gift
+                  and "(개역한글)" in clip_gift and "오늘도 네 곁에 함께할게" in clip_gift, clip_gift[:80])
+
+            page.click("#cardClose")
+            page.wait_for_timeout(150)
+
+            # theme/gift persist across reload, then restore cream
+            page.reload(wait_until="networkidle")
+            page.wait_for_timeout(400)
+            persisted = page.evaluate("""() => ({ theme: window.DAILY_VERSE_KR.getState().theme, deckTheme: document.querySelector('#heroDeck').getAttribute('data-card-theme'), r: document.querySelector('#giftRecipient').value, m: document.querySelector('#giftMessage').value, nightPressed: document.querySelector('.theme-opt[data-theme-choice="night"]').getAttribute('aria-pressed'), px: (() => { const c = document.querySelector('#studioCard'); const d = c.getContext('2d').getImageData(4, 4, 1, 1).data; return [d[0], d[1], d[2]]; })() })""")
+            check("run.theme_gift_persist", "새로고침 후 테마(밤하늘)·선물 문구 유지",
+                  persisted["theme"] == "night" and persisted["deckTheme"] == "night" and persisted["r"] == "사랑하는 지민에게"
+                  and persisted["m"] == "오늘도 네 곁에 함께할게" and persisted["nightPressed"] == "true" and persisted["px"][0] < 70, persisted)
+            page.click('.theme-opt[data-theme-choice="cream"]')
+            page.wait_for_timeout(350)
+            px_back = pixel_at(page, "#studioCard")
+            check("run.theme_switch_back", "스튜디오에서 웜크림으로 되돌리기 → 미리보기 밝은 크림색",
+                  page.get_attribute("#studioPreview", "data-card-theme") == "cream" and px_back[0] > 200 and px_back[0] >= px_back[2], px_back)
 
             # ---------- journal ----------
             today_key = page.input_value("#journalDate")
@@ -450,16 +678,52 @@ def runtime_checks(data):
             check("run.journal_storage_clean", "localStorage 항목도 제거",
                   page.evaluate("Object.keys(JSON.parse(localStorage.getItem('dailyverse.kr.v1.journal') || '{}')).length") == 0)
 
-            # ---------- guide placeholders ----------
+            # ---------- v2: streak via journal memo + consecutive days ----------
+            page.evaluate("localStorage.removeItem('dailyverse.kr.v1.streak')")
+            page.reload(wait_until="networkidle")
+            page.wait_for_timeout(300)
+            s0 = page.evaluate("""() => ({ count: document.querySelector('#streakCount').textContent, sub: document.querySelector('#streakSub').textContent, stamped: document.querySelectorAll('#streakWeek .stamp-day.is-stamped').length })""")
+            check("run.streak_empty_state", "출석 전에는 0일째 + 안내 문구 + 도장 0개", s0["count"] == "0" and "아직" in s0["sub"] and s0["stamped"] == 0, s0)
+            page.fill("#gratitudeInput", "메모만 남겨도 오늘 출석 도장이 찍혀요")
+            page.wait_for_timeout(600)
+            s1 = page.evaluate("""() => ({ count: document.querySelector('#streakCount').textContent, sub: document.querySelector('#streakSub').textContent, todayStamped: !!document.querySelector('#streakWeek .stamp-day.is-today.is-stamped'), store: localStorage.getItem('dailyverse.kr.v1.streak') })""")
+            check("run.streak_memo_stamp", "감사 메모만 남겨도 오늘 출석 도장 자동 + '이번 주 1일째…'",
+                  s1["todayStamped"] and s1["count"] == "1" and s1["sub"] == "이번 주 1일째 말씀과 함께했어요" and bool(s1["store"]), s1)
+            page.fill("#gratitudeInput", "")
+            page.wait_for_timeout(500)
+
+            seeded = page.evaluate("""() => {
+                const d2k = (n) => { const d = new Date(); d.setDate(d.getDate() + n); const p = (x) => (x < 10 ? '0' : '') + x; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+                const store = {}; store[d2k(0)] = true; store[d2k(-1)] = true; store[d2k(-2)] = true;
+                localStorage.setItem('dailyverse.kr.v1.streak', JSON.stringify(store));
+                const today = new Date(); const off = (today.getDay() + 6) % 7;
+                const mon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - off);
+                let wk = 0;
+                for (let i = 0; i <= 2; i++) { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i); if (d >= mon) wk++; }
+                return { wk: wk };
+            }""")
+            page.reload(wait_until="networkidle")
+            page.wait_for_timeout(300)
+            s2 = page.evaluate("""() => ({ count: document.querySelector('#streakCount').textContent, sub: document.querySelector('#streakSub').textContent, stamped: document.querySelectorAll('#streakWeek .stamp-day.is-stamped').length, marks: Array.from(document.querySelectorAll('#streakWeek .stamp-day.is-stamped .stamp-mark')).map(n => n.textContent) })""")
+            check("run.streak_consecutive", "어제·그제 출석 기록 → 연속 묵상 3일째", s2["count"] == "3", s2["count"])
+            check("run.streak_week_count", "이번 주 출석 일수에 맞는 문구 + 찍힌 도장 수",
+                  s2["sub"] == f"이번 주 {seeded['wk']}일째 말씀과 함께했어요" and s2["stamped"] == seeded["wk"] and all(m == "✓" for m in s2["marks"]), (s2["sub"], s2["stamped"], seeded["wk"]))
+
+            # ---------- guide slots (2팀 크티 기독교 2종 ON) ----------
             gc = page.locator(".guide-card")
-            check("run.guide_slots", "가이드 자리 2개 — 둘 다 클릭 불가 '준비 중' 카드",
-                  gc.count() == 2 and page.locator(".guide-card.is-placeholder").count() == 2
-                  and page.locator(".guide-card.is-link").count() == 0)
-            check("run.guide_text", "준비 중 문구 + 묵상/자녀 기도 노트 제목",
-                  "준비 중" in page.inner_text("#guideGrid") and "오늘의 말씀 묵상 노트" in page.inner_text("#guideGrid")
-                  and "아이와 함께하는 기도 노트" in page.inner_text("#guideGrid"))
-            check("run.guide_no_link", "가이드 영역에 외부 상품 링크 없음",
-                  page.locator("#guideGrid a").count() == 0)
+            check("run.guide_slots", "가이드 카드 2개 — 둘 다 클릭 가능한 크티 링크 카드 · 준비 중 카드 0",
+                  gc.count() == 2 and page.locator(".guide-card.is-link").count() == 2
+                  and page.locator(".guide-card.is-placeholder").count() == 0)
+            gh = page.inner_html("#guideGrid")
+            gtext = page.inner_text("#guideGrid")
+            check("run.guide_text", "크티 2종 — 상품명·4,900원·크티에서 보기 CTA 노출 (준비 중 없음)",
+                  "2027 매일 QT · 감사 & 기도 노트" in gtext and "아이를 위한 30일 축복 기도문" in gtext
+                  and gtext.count("4,900원") == 2 and gtext.count("크티에서 보기") == 2
+                  and "준비 중" not in gtext)
+            check("run.guide_links", "크티 링크 138279 / 138282 · target=_blank · rel=noopener noreferrer",
+                  'href="https://ctee.kr/item/store/138279"' in gh and 'href="https://ctee.kr/item/store/138282"' in gh
+                  and gh.count('target="_blank"') == 2 and gh.count('rel="noopener noreferrer"') == 2
+                  and page.locator("#guideGrid a").count() == 2)
 
             # ---------- quiet item card (맨 아래 · 푸터 위) ----------
             qcard = page.locator(".quiet-card")
@@ -476,11 +740,13 @@ def runtime_checks(data):
                   and "청현재이 캘리그라피 말씀카드 4 풍성한 은혜 세트 (혼합색상, 172개)" in qtext
                   and "19,500원" in qtext and "상품평 134개" in qtext
                   and "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다." in qtext)
-            check("run.quiet_card_only_external_link", "페이지 외부 링크는 이 소품 카드 1개뿐",
-                  page.locator("a[href^='http']").count() == 1)
+            check("run.external_links_3", "페이지 외부 링크 = 크티 2 + 쿠팡 소품 1 (총 3개, 그 외 없음)",
+                  page.locator("a[href^='http']").count() == 3
+                  and page.locator("#guideGrid a[href^='http']").count() == 2
+                  and page.locator("#quietCardSection a[href^='http']").count() == 1)
 
             # ---------- FAQ ----------
-            check("run.faq_items", "FAQ 7문항 렌더링", page.locator(".faq-item").count() == 7)
+            check("run.faq_items", "FAQ 9문항 렌더링", page.locator(".faq-item").count() == 9)
             page.click(".faq-item:first-child summary")
             page.wait_for_timeout(120)
             check("run.faq_open", "FAQ 첫 항목 펼침", page.evaluate("document.querySelector('.faq-item').open === true"))
@@ -523,6 +789,21 @@ def runtime_checks(data):
                   pg_s.locator(".a2hs-btn").count() == 0 or not pg_s.is_visible(".a2hs-btn"))
             ctx_s.close()
 
+            # ---------- v2: prefers-reduced-motion ----------
+            rm_ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            rm_pg = rm_ctx.new_page()
+            rm_pg.goto(BASE + "/", wait_until="networkidle")
+            rm_pg.wait_for_timeout(250)
+            rm_info = rm_pg.evaluate("""() => { const cs = getComputedStyle(document.querySelector('#deckInner')); return { td: cs.transitionDuration, ad: getComputedStyle(document.querySelector('.stamp')).animationDuration }; }""")
+            def _secs(v):
+                return [float(x.strip().replace("s", "")) for x in str(v).split(",")]
+            check("run.reduced_motion_css", "prefers-reduced-motion: 전환·애니메이션 즉시(≈0s)",
+                  all(x <= 0.01 for x in _secs(rm_info["td"])) and all(x <= 0.01 for x in _secs(rm_info["ad"])), rm_info)
+            rm_pg.click("#heroDrawBtn")
+            rm_pg.wait_for_timeout(500)
+            check("run.reduced_motion_deck", "reduced-motion에서도 카드 열기 정상 동작", rm_pg.evaluate("document.querySelector('#heroDeck').classList.contains('is-open')"))
+            rm_ctx.close()
+
             # ---------- mobile 390 ----------
             m_ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                         is_mobile=True, has_touch=True)
@@ -536,7 +817,30 @@ def runtime_checks(data):
                   mp.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]"))
             check("m390.verse_visible", "모바일에서 말씀 카드·본문 보임",
                   mp.is_visible("#verseText") and len(mp.inner_text("#verseText")) > 5)
-            sizes = mp.evaluate("""() => { const out = {}; for (const id of ['drawBtn','cardBtn','copyBtn','journalToday']) { const r = document.getElementById(id).getBoundingClientRect(); out[id] = [Math.round(r.width), Math.round(r.height)]; } const t = document.querySelector('.topic-tab').getBoundingClientRect(); out.tab = [Math.round(t.width), Math.round(t.height)]; return out; }""")
+            deck_m = mp.evaluate("""() => {
+                const deck = document.querySelector('#heroDeck').getBoundingClientRect();
+                const btn = document.querySelector('#heroDrawBtn').getBoundingClientRect();
+                const main = document.querySelector('#deckMain').getBoundingClientRect();
+                return { visible: !!document.querySelector('#heroDeck').offsetParent, deckTop: Math.round(deck.top), btnBottom: Math.round(btn.bottom), vh: window.innerHeight, mainLeft: Math.round(main.left), mainRight: Math.round(main.right), btnH: Math.round(btn.height), cards: document.querySelectorAll('.deck-card').length };
+            }""")
+            check("m390.hero_deck_first_screen", "모바일 첫 화면에 부채꼴 말씀카드 덱 + 뽑기 버튼 다 들어옴",
+                  deck_m["visible"] and deck_m["cards"] == 3 and deck_m["btnBottom"] <= deck_m["vh"], deck_m)
+            check("m390.hero_deck_in_viewport", "모바일 덱 카드가 화면 좌우 밖으로 넘치지 않음 · 버튼 44px 이상",
+                  deck_m["mainLeft"] >= 0 and deck_m["mainRight"] <= 390 and deck_m["btnH"] >= 44, deck_m)
+            mp.click("#deckMain")
+            mp.wait_for_timeout(1000)
+            m_open = mp.evaluate("""() => ({ open: document.querySelector('#heroDeck').classList.contains('is-open'), text: document.querySelector('#deckVerseText').textContent, cur: window.DAILY_VERSE_KR.current().text, stamped: !!document.querySelector('#streakWeek .stamp-day.is-today.is-stamped') })""")
+            check("m390.deck_tap_flip", "모바일 카드 탭 → 3D 플립으로 말씀 공개 + 출석 도장",
+                  m_open["open"] and m_open["text"] == m_open["cur"] and m_open["stamped"], m_open["text"][:20])
+            mp.click('.theme-opt[data-theme-choice="sky"]')
+            mp.wait_for_timeout(300)
+            sg = mp.evaluate("""() => { const c = document.querySelector('#studioCard'); const d = c.getContext('2d').getImageData(4, 4, 1, 1).data; return { attr: document.querySelector('#heroDeck').getAttribute('data-card-theme'), px: [d[0], d[1], d[2]] }; }""")
+            check("m390.theme_switch", "모바일에서도 테마 전환 → 덱·스튜디오 미리보기 반영", sg["attr"] == "sky" and sg["px"][2] > sg["px"][0], sg)
+            mp.click('.theme-opt[data-theme-choice="cream"]')
+            mp.wait_for_timeout(200)
+            ws = mp.evaluate("""() => { const w = document.querySelector('#streakWeek').getBoundingClientRect(); const d = document.querySelectorAll('#streakWeek .stamp-day'); return { left: Math.round(w.left), right: Math.round(w.right), n: d.length, h: Math.round(d[0].querySelector('.stamp').getBoundingClientRect().height) }; }""")
+            check("m390.streak_stamps", "모바일 출석 도장 7개 화면 안에 정렬", ws["n"] == 7 and ws["left"] >= 0 and ws["right"] <= 390, ws)
+            sizes = mp.evaluate("""() => { const out = {}; for (const id of ['drawBtn','cardBtn','copyBtn','journalToday','fontLargeBtn','fontSmallBtn','heroDrawBtn']) { const r = document.getElementById(id).getBoundingClientRect(); out[id] = [Math.round(r.width), Math.round(r.height)]; } const t = document.querySelector('.topic-tab').getBoundingClientRect(); out.tab = [Math.round(t.width), Math.round(t.height)]; return out; }""")
             check("m390.tap_targets", "모바일 버튼·탭 높이 44px 이상",
                   all(v[1] >= 44 for v in sizes.values()), sizes)
             check("m390.tabs_scrollable", "주제 탭 6개 그대로 존재", mp.locator(".topic-tab").count() == 6)
@@ -558,6 +862,8 @@ def runtime_checks(data):
                   sp.evaluate("()=>{const c=document.querySelector('.quiet-card'); if(!c) return false; const r=c.getBoundingClientRect(); return r.width > 0 && r.right <= window.innerWidth + 1;}"))
             check("m320.brand", "320px에서 사이트명 줄바꿈 없이 표시",
                   sp.evaluate("document.querySelector('.brand-title').getBoundingClientRect().height < 32"))
+            check("m320.v2_sections_fit", "320px에서 스튜디오·출석 도장 영역 화면 안에 맞음 · 테마 3종",
+                  sp.evaluate("""() => { const s = document.querySelector('#studio .studio-grid').getBoundingClientRect(); const w = document.querySelector('#streakWeek').getBoundingClientRect(); const d = document.querySelector('#heroDeck').getBoundingClientRect(); return s.right <= 320 + 1 && w.right <= 320 + 1 && d.right <= 320 + 1 && document.querySelectorAll('.theme-opt').length === 3 && document.querySelectorAll('.deck-card').length === 3; }"""))
             s_ctx.close()
 
             browser.close()
@@ -572,6 +878,7 @@ def main():
     failed = [r for r in results if not r["ok"]]
     report = {
         "tool": "daily-verse-kr",
+        "version": "2.0.0",
         "date": "2026-12-24",
         "passed": passed,
         "total": len(results),
