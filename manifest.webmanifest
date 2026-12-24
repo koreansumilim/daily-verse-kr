@@ -1,0 +1,17 @@
+{
+  "name": "오늘의 말씀 한 절 — 주제별 성경 구절 뽑기",
+  "short_name": "오늘의 말씀",
+  "description": "주제를 고르고 오늘의 성경 말씀 한 절을 뽑는 무료 묵상 웹툴. 개역한글 37절, 한 줄 묵상·기도, 말씀 카드 PNG, 감사·기도 메모.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF5E9",
+  "theme_color": "#FBF5E9",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
