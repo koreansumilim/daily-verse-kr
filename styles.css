@@ -559,6 +559,50 @@ button { cursor: pointer; }
 .guide-placeholder-note { font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; }
 .guide-cta { font-size: 13px; font-weight: 800; color: var(--sage-deep); }
 
+/* ---------- Quiet item card (맨 아래 소품 안내 1장) ---------- */
+.quiet-card-section { padding: 0 0 48px; }
+.quiet-card-section[hidden] { display: none; }
+.quiet-card {
+  display: block;
+  max-width: 780px;
+  margin: 0 auto;
+  text-decoration: none;
+  text-align: center;
+  background: linear-gradient(180deg, #FFFDF7 0%, #F7F3E6 100%);
+  border: 1px solid #DCE2CF;
+  border-radius: 22px;
+  padding: 24px 24px 22px;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.quiet-card:hover { border-color: var(--sage); box-shadow: var(--shadow); }
+.quiet-eyebrow {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: var(--sage-deep);
+}
+.quiet-title {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.quiet-desc { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; }
+.quiet-product { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.quiet-meta { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px 14px; flex-wrap: wrap; }
+.quiet-price { font-size: 13px; font-weight: 700; color: var(--sage-deep); }
+.quiet-cta { font-size: 13px; font-weight: 800; color: var(--sage-deep); }
+.quiet-disclosure {
+  max-width: 780px;
+  margin: 10px auto 0;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
 /* ---------- FAQ ---------- */
 .faq { padding: 48px 0 64px; }
 .faq-list { max-width: 780px; margin: 0 auto; display: grid; gap: 10px; }
@@ -698,6 +742,8 @@ button { cursor: pointer; }
   .verse-actions .btn-ghost { flex: 1 1 100%; }
   .journal { padding: 44px 0 46px; }
   .journal-card, .journal-list-card { padding: 18px 16px 20px; }
+  .quiet-card { padding: 20px 16px 18px; }
+  .quiet-card-section { padding: 0 0 36px; }
   .reader { padding-bottom: 44px; }
   .card-previews { grid-template-columns: 1fr; }
   .story-frame canvas { height: min(420px, 50vh); }

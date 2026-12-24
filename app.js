@@ -647,6 +647,41 @@
   }
 
   /* ==========================================================================
+     Quiet item card (맨 아래 · 푸터 위 "손끝에 두는 말씀카드" 소품 안내 1장)
+     화면을 가리는 광고 배너가 아니라, 카드 바로 아래 공식 대가성 문구와 함께
+     조용히 소개하는 링크 카드입니다.
+     ========================================================================== */
+  function renderQuietCard() {
+    var q = CFG.coupangCard || {};
+    var section = $('#quietCardSection');
+    if (!section) return;
+    section.innerHTML = '';
+    if (!q.enabled || !q.url) { section.hidden = true; return; }
+    section.hidden = false;
+
+    var wrap = el('div', 'wrap');
+    var card = el('a', 'quiet-card');
+    card.href = q.url;
+    card.target = '_blank';
+    card.rel = q.rel || 'noopener noreferrer sponsored';
+    if (q.eyebrow) card.appendChild(el('span', 'quiet-eyebrow', q.eyebrow));
+    if (q.title) card.appendChild(el('h2', 'quiet-title', q.title));
+    if (q.description) card.appendChild(el('p', 'quiet-desc', q.description));
+    if (q.product) card.appendChild(el('p', 'quiet-product', q.product));
+    var meta = el('div', 'quiet-meta');
+    if (q.meta) meta.appendChild(el('span', 'quiet-price', q.meta));
+    if (q.ctaLabel) meta.appendChild(el('span', 'quiet-cta', q.ctaLabel + ' →'));
+    card.appendChild(meta);
+    wrap.appendChild(card);
+    if (q.disclosure) {
+      var disc = el('p', 'quiet-disclosure', q.disclosure);
+      disc.id = 'quietCardDisclosure';
+      wrap.appendChild(disc);
+    }
+    section.appendChild(wrap);
+  }
+
+  /* ==========================================================================
      Init
      ========================================================================== */
   function init() {
@@ -706,6 +741,7 @@
 
     initJournal();
     renderGuide();
+    renderQuietCard();
 
     // expose a tiny read-only hook for automated tests (no side effects)
     window.DAILY_VERSE_KR = {

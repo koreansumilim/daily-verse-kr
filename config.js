@@ -14,8 +14,10 @@
             url: 'https://ctee.kr/item/store/XXXXXX'
       - title / description / badge / priceLabel / ctaLabel 도 바로 교체됩니다.
 
-   3) 이 사이트는 기독교 묵상 전용 무료 웹툴이며, 쿠팡 파트너스·사주·AI 진단기·
-      일반 광고 배너는 의도적으로 하나도 넣지 않습니다. (광고 슬롯 자체가 없음)
+   3) 이 사이트는 기독교 묵상 전용 무료 웹툴이며, 사주·AI 진단기·일반 광고 배너는
+      의도적으로 하나도 넣지 않습니다. 화면을 가리는 광고 배너는 없고, 페이지 맨 아래
+      (2팀 슬롯 아래·푸터 위)에 "손끝에 두는 말씀카드" 소품 안내 카드 1장만
+      쿠팡 파트너스 활동의 일환으로 조용히 안내합니다. (coupangCard.enabled 로 켜고 끔)
    ========================================================================== */
 
 window.DAILY_VERSE_KR_CONFIG = {
@@ -53,5 +55,20 @@ window.DAILY_VERSE_KR_CONFIG = {
         rel: 'noopener noreferrer'
       }
     }
+  },
+
+  /* 맨 아래(2팀 슬롯 아래·푸터 위) 소품 안내 카드 1장 — 1팀(임영업) 발급·302 검증 링크
+     (2026-12-24 · subid=webtool 전체 URL 그대로 유지 · 공식 대가성 문구는 카드 바로 아래 노출) */
+  coupangCard: {
+    enabled: true,
+    eyebrow: '말씀을 곁에 두는 작은 소품',
+    title: '손끝에 두는 말씀카드',
+    description: '책상이나 식탁 한쪽에 두고, 마음이 쉬고 싶은 순간 꺼내 보기 좋은 캘리그라피 말씀카드예요.',
+    product: '청현재이 캘리그라피 말씀카드 4 풍성한 은혜 세트 (혼합색상, 172개)',
+    meta: '19,500원 · 상품평 134개 · 로켓배송',
+    ctaLabel: '쿠팡에서 보기',
+    url: 'https://link.coupang.com/a/jJP2HiUFVY?subid=webtool',
+    rel: 'noopener noreferrer sponsored',
+    disclosure: '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'
   }
 };

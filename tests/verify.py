@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 오늘의 말씀 한 절 (daily-verse-kr) — 로컬 Playwright 전수 검증
-  · 정적: 파일·SEO·OG·JSON-LD·FAQ 일치·개역한글 37절 원문 대조·슬롯(둘 다 OFF)·광고 없음·외부 리소스 0
+  · 정적: 파일·SEO·OG·JSON-LD·FAQ 일치·개역한글 37절 원문 대조·슬롯(둘 다 OFF)·맨 아래 소품 카드 1장·외부 리소스 0
   · 흐름: 오늘의 말씀 결정성 · 주제 탭 6개 · 뽑기 · 복사 · 말씀 카드 PNG(스토리/정사각) · 감사·기도 메모 저장/복원/삭제
   · 반응형: 데스크톱 1280 · 모바일 390/320 가로 스크롤 0 · 터치 타깃 44px 이상
 실행 (프로젝트 루트 기준):
@@ -193,16 +193,24 @@ def static_checks():
     # config: guide slots OFF, no coupons/ads
     check("static.config_slots", "config.js에 qtJournal·kidsPrayerPdf 슬롯 존재",
           "qtJournal" in config and "kidsPrayerPdf" in config)
-    m_slots = re.search(r"guide:\s*\{.*$", config, flags=re.S).group(0)
+    m_slots = config.split("guide:", 1)[1].split("coupangCard:", 1)[0]
     enabled_true = re.findall(r"enabled:\s*true", m_slots)
     urls = re.findall(r"url:\s*'([^']*)'", m_slots)
     check("static.slots_off", "두 슬롯 모두 enabled:false · url 빈 문자열",
           not enabled_true and urls and all(u == "" for u in urls), f"true={enabled_true} urls={urls}")
     check("static.slots_placeholder", "두 슬롯 showPlaceholder:true",
           len(re.findall(r"showPlaceholder:\s*true", m_slots)) == 2)
-    check("static.no_ad_slots", "쿠팡·사주·광고 배너 슬롯 코드 없음",
-          "coupangBanner" not in config and "coupangBanner" not in app and "link.coupang.com" not in (index + config + app)
+    check("static.no_ad_slots", "광고 배너·사주·기타 제휴 슬롯 없음 (coupangCard 1개뿐)",
+          "coupangBanner" not in config and "coupangBanner" not in app
+          and config.count("coupangCard:") == 1
+          and config.count("link.coupang.com") == 1
+          and "link.coupang.com" not in index and "link.coupang.com" not in app
           and "saju" not in (index + config + app).lower())
+    check("static.coupang_card_config", "coupangCard: enabled:true · subid=webtool 전체 URL · rel noopener noreferrer sponsored · 공식 대가성 문구",
+          re.search(r"coupangCard:\s*\{[^}]*enabled: true", config, flags=re.S) is not None
+          and "url: 'https://link.coupang.com/a/jJP2HiUFVY?subid=webtool'" in config
+          and "rel: 'noopener noreferrer sponsored'" in config
+          and "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다." in config)
     check("static.no_ctee_link", "활성 외부 상품 링크 없음 (ctee/kmong 부재)",
           "ctee.kr" not in index and "kmong.com" not in index)
     check("static.app_no_network", "app.js에 fetch/XHR/WebSocket 없음 (브라우저 내부 처리)",
@@ -453,6 +461,24 @@ def runtime_checks(data):
             check("run.guide_no_link", "가이드 영역에 외부 상품 링크 없음",
                   page.locator("#guideGrid a").count() == 0)
 
+            # ---------- quiet item card (맨 아래 · 푸터 위) ----------
+            qcard = page.locator(".quiet-card")
+            q_order = page.evaluate("""() => { const g=document.getElementById('guide'), s=document.getElementById('quietCardSection'), f=document.querySelector('.site-footer'); return !!(g.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(s.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING) && !!document.querySelector('main').contains(s); }""")
+            check("run.quiet_card", "맨 아래(2팀 슬롯 아래·푸터 위) '손끝에 두는 말씀카드' 소품 카드 1장",
+                  qcard.count() == 1 and qcard.first.is_visible() and q_order, q_order)
+            qh = page.inner_html("#quietCardSection")
+            check("run.quiet_card_link", "quiet-card: subid=webtool 전체 URL · target=_blank · rel=noopener noreferrer sponsored",
+                  'href="https://link.coupang.com/a/jJP2HiUFVY?subid=webtool"' in qh
+                  and 'target="_blank"' in qh and 'rel="noopener noreferrer sponsored"' in qh)
+            qtext = page.inner_text("#quietCardSection")
+            check("run.quiet_card_text", "제목·상품명·가격·상품평·공식 대가성 문구 노출",
+                  "손끝에 두는 말씀카드" in qtext
+                  and "청현재이 캘리그라피 말씀카드 4 풍성한 은혜 세트 (혼합색상, 172개)" in qtext
+                  and "19,500원" in qtext and "상품평 134개" in qtext
+                  and "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다." in qtext)
+            check("run.quiet_card_only_external_link", "페이지 외부 링크는 이 소품 카드 1개뿐",
+                  page.locator("a[href^='http']").count() == 1)
+
             # ---------- FAQ ----------
             check("run.faq_items", "FAQ 7문항 렌더링", page.locator(".faq-item").count() == 7)
             page.click(".faq-item:first-child summary")
@@ -514,6 +540,8 @@ def runtime_checks(data):
             check("m390.tap_targets", "모바일 버튼·탭 높이 44px 이상",
                   all(v[1] >= 44 for v in sizes.values()), sizes)
             check("m390.tabs_scrollable", "주제 탭 6개 그대로 존재", mp.locator(".topic-tab").count() == 6)
+            qb = mp.evaluate("()=>{const c=document.querySelector('.quiet-card'); if(!c) return null; const r=c.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.right), window.innerWidth];}")
+            check("m390.quiet_card", "모바일 390px 소품 카드 1장 노출 · 화면 밖 가로 넘침 0", qb is not None and qb[0] > 0 and qb[1] <= qb[2] + 1, qb)
             check("m390.errors", "모바일 페이지 예외 0", not m_errors, m_errors[:3])
             mp.screenshot(path=os.path.join(HERE, "_tmp_mobile.png"), full_page=True)
             m_ctx.close()
@@ -526,6 +554,8 @@ def runtime_checks(data):
             check("m320.no_hscroll", "모바일 320px 가로 스크롤 0",
                   sp.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"),
                   sp.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]"))
+            check("m320.quiet_card", "모바일 320px 소품 카드 화면 안에 맞음",
+                  sp.evaluate("()=>{const c=document.querySelector('.quiet-card'); if(!c) return false; const r=c.getBoundingClientRect(); return r.width > 0 && r.right <= window.innerWidth + 1;}"))
             check("m320.brand", "320px에서 사이트명 줄바꿈 없이 표시",
                   sp.evaluate("document.querySelector('.brand-title').getBoundingClientRect().height < 32"))
             s_ctx.close()

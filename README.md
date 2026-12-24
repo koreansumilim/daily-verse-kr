@@ -14,7 +14,7 @@
 | `styles.css` | 웜크림·세이지·소프트올리브 파스텔, 명조/세리프 감성의 기도 노트 테마 (외부 폰트 0) |
 | `app.js` | 말씀 뽑기 · 묵상/기도 · 복사 · Canvas 카드 PNG(스토리/정사각) · localStorage 메모 |
 | `verses.js` | 엄선 말씀 **37절** (개역한글 검증본) + 주제 6종 + 한 줄 묵상·기도 |
-| `config.js` | `siteUrl` · `storagePrefix` · 2팀 크티 PDF 슬롯 2개(`qtJournal`, `kidsPrayerPdf`) — **둘 다 `enabled:false`** |
+| `config.js` | `siteUrl` · `storagePrefix` · 2팀 크티 PDF 슬롯 2개(`qtJournal`, `kidsPrayerPdf`) — 둘 다 `enabled:false` · 맨 아래 소품 안내 카드 `coupangCard` |
 | `a2hs.js` | 「홈 화면에 추가」 공통 모듈 (`projects/shared/a2hs.js`와 바이트 동일, md5 `c6d26157…`) |
 | `manifest.webmanifest` · `icons/` | PWA manifest + 192·512·apple-touch 아이콘 |
 | `favicon.svg` · `favicon.png` | 올리브 책+새싹 아이콘 |
@@ -36,7 +36,7 @@
 - **문구 복사** — 본문·출처(개역한글)·묵상·기도를 한 번에 복사.
 - **나의 감사·기도 메모** — 날짜별로 감사·기도를 적으면 260ms 디바운스로 자동 저장(`localStorage` 키 `dailyverse.kr.v1.journal`). 저장된 날짜 목록(미리보기·불러오기·삭제), 오늘 날짜로 돌아가기. 서버 전송 0 · 로그인 0.
 - **홈 화면에 추가** — 푸터의 작은 `홈 화면에 추가` 버튼 1개(`a2hs.js`).
-- **광고 없음** — 쿠팡 파트너스·사주·AI 진단기·일반 광고 배너 슬롯 자체가 없습니다.
+- **광고 배너 없음** — 화면을 가리는 광고 배너·사주·AI 진단기 슬롯은 없습니다. 페이지 맨 아래(2팀 슬롯 아래·푸터 위)에 「손끝에 두는 말씀카드」 소품 안내 카드 1장만 쿠팡 파트너스 활동의 일환으로 조용히 소개합니다(카드 바로 아래 공식 대가성 문구 노출).
 
 ## 성경 본문 정확성 검증 (2026-12-24)
 
@@ -69,7 +69,16 @@ guide: {
 
 - `qtJournal` → 2팀 《오늘의 말씀 묵상 노트》 자리
 - `kidsPrayerPdf` → 2팀 《아이와 함께하는 기도 노트》 자리
-- `showPlaceholder: false` 로 바꾸면 해당 카드가 아예 숨겨집니다. 광고·제휴 슬롯은 없습니다.
+- `showPlaceholder: false` 로 바꾸면 해당 카드가 아예 숨겨집니다.
+
+## 맨 아래 소품 안내 카드 — `config.js` `coupangCard` (2026-12-24 반영)
+
+1팀(`임영업`)이 발급·302 검증한 쿠팡 파트너스 단축 링크를 페이지 맨 아래(2팀 슬롯 아래·푸터 위)에 **따뜻한 웜크림·세이지 톤의 소품 안내 카드 1장**(「손끝에 두는 말씀카드」)으로 조용히 소개합니다.
+
+- 상품: 청현재이 캘리그라피 말씀카드 4 풍성한 은혜 세트 (혼합색상, 172개) · 19,500원 · 상품평 134개 (2026-12-24 기준)
+- 링크: `https://link.coupang.com/a/jJP2HiUFVY?subid=webtool` (`target="_blank" rel="noopener noreferrer sponsored"`) — `subid=webtool` 포함 전체 URL 그대로 사용
+- 카드 바로 아래 공식 대가성 문구: `이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.`
+- `coupangCard.enabled` 로 켜고 끌 수 있으며, `daily-verse-en`은 건드리지 않았습니다.
 
 ## 검증
 
@@ -77,7 +86,7 @@ guide: {
 python3 tests/verify.py   # → tests/report.json (모두 통과 시 exit 0)
 ```
 
-정적 검사(파일·SEO·JSON-LD FAQ 일치·37절 원문 대조·슬롯 OFF·광고 없음·외부 리소스 0) + Playwright 흐름(주제 탭·뽑기·복사·카드 PNG 2종 실제 크기·메모 저장/복원/삭제·a2hs·FAQ) + 반응형(1280·390·320)을 확인합니다.
+정적 검사(파일·SEO·JSON-LD FAQ 일치·37절 원문 대조·슬롯 OFF·맨 아래 소품 카드 1장·외부 리소스 0) + Playwright 흐름(주제 탭·뽑기·복사·카드 PNG 2종 실제 크기·메모 저장/복원/삭제·a2hs·FAQ·소품 카드) + 반응형(1280·390·320)을 확인합니다.
 
 ## 로컬에서 보기
 
