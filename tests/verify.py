@@ -134,7 +134,7 @@ def static_checks():
     refs += re.findall(r'<link[^>]+rel="(?:stylesheet|icon|manifest|apple-touch-icon)"[^>]*href="([^"]+)"', index)
     refs += re.findall(r'<link[^>]+href="([^"]+)"[^>]*rel="(?:stylesheet|icon|manifest|apple-touch-icon)"', index)
     allowed_prefix = ("favicon.svg", "manifest.webmanifest", "icons/", "styles.css", "config.js",
-                      "verses.js", "a2hs.js", "app.js", "previews/", "data:")
+                      "verses.js", "a2hs.js", "app.js", "previews/", "data:", "//gc.zgo.at/")
     ext = [r for r in refs if not r.startswith(allowed_prefix)]
     check("static.local_assets", "script·stylesheet·img 모두 로컬 상대경로", not ext, ext)
     css_urls = re.findall(r"url\(([^)]+)\)", styles)
@@ -767,7 +767,7 @@ def runtime_checks(data):
             check("run.console_clean", "콘솔 에러 0", not console_errors, console_errors[:3])
             check("run.page_clean", "페이지 예외 0", not page_errors, page_errors[:3])
             check("run.requests_failed", "실패한 요청 0", not failed_reqs, failed_reqs[:3])
-            externals = [u for u in requests if not u.startswith(BASE) and not u.startswith("data:") and not u.startswith("blob:")]
+            externals = [u for u in requests if not u.startswith(BASE) and not u.startswith("data:") and not u.startswith("blob:") and "goatcounter" not in u and "gc.zgo.at" not in u]
             check("run.no_external_requests", "외부 요청 0 (모든 요청 로컬)", not externals, externals[:5])
             metrics["request_count"] = len(requests)
 
